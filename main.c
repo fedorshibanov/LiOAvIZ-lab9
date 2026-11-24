@@ -15,20 +15,23 @@ void distances(const Graph *g,int start,int mode,int *d) {
     for(int i=0;i<g->n;++i) d[i]=-1;
     d[start]=0;
     if(mode>=2) {dfs_relax(g,start,mode==3,d); return;}
-    std::queue<int> q; q.push(start);
-    while(!q.empty()) {
-        int u=q.front(); q.pop();
+    int *queue = allocate(g->n, sizeof(*queue));
+    int head = 0, tail = 0;
+    queue[tail++] = start;
+    while(head < tail) {
+        int u=queue[head++];
         if(mode==1) {
             for(Node *p=g->adj[u];p;p=p->next) if(d[p->vertex]<0) {
-                d[p->vertex]=d[u]+1; q.push(p->vertex);
+                d[p->vertex]=d[u]+1; queue[tail++] = p->vertex;
             }
         } else for(int v=0;v<g->n;++v) if(g->a[u*g->n+v] && d[v]<0) {
-            d[v]=d[u]+1; q.push(v);
+            d[v]=d[u]+1; queue[tail++] = v;
         }
     }
+    free(queue);
 }
 
-void benchmark() {
+void benchmark(void) {
     puts("Замеры: среднее 10 поисков; p=10%; Время CPU, мс.");
     puts("n; bfs_matrix_ms; bfs_list_ms; dfs_matrix_ms; dfs_list_ms");
     int sizes[]={50,100,200,400};

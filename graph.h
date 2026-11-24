@@ -1,15 +1,15 @@
 #ifndef GRAPH_H
 #define GRAPH_H
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <cerrno>
-#include <climits>
-#include <ctime>
-#include <queue>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <limits.h>
+#include <time.h>
+#include <stdbool.h>
 
-struct Node { int vertex; Node *next; };
-struct Graph { int n; int *a; Node **adj; };
+typedef struct Node { int vertex; struct Node *next; } Node;
+typedef struct Graph { int n; int *a; Node **adj; } Graph;
 void *allocate(size_t n, size_t size) {
     void *p = calloc(n, size);
     if (!p) { fputs("Недостаточно памяти\n", stderr); exit(1); }
@@ -73,19 +73,20 @@ void print_vector(const char *label,const int *d,int n) {
     for(int i=0;i<n;++i) printf(" %d",d[i]);
     puts("");
 }
-struct Options {
-    int n=6, p=40, start=1, directed=0, weighted=1;
-    bool bench=false; const char *input=nullptr;
-};
+typedef struct Options {
+    int n, p, start, directed, weighted;
+    bool bench;
+    const char *input;
+} Options;
 long number(const char *s,long low,long high) {
-    char *end=nullptr; errno=0; long x=strtol(s,&end,10);
+    char *end=NULL; errno=0; long x=strtol(s,&end,10);
     if(errno || !*s || *end || x<low || x>high) {
         fprintf(stderr,"Недопустимое число: %s (ожидается %ld..%ld)\n",s,low,high); exit(1);
     }
     return x;
 }
 Options options(int argc,char **argv) {
-    Options o;
+    Options o = {6, 40, 1, 0, 1, false, NULL};
     for(int i=1;i<argc;++i) {
         const char *s=argv[i];
         if(!strcmp(s,"--help")) {
@@ -131,7 +132,7 @@ Graph load_graph(Options *o,bool weighted_allowed,bool directed_allowed) {
     if(o->start>n) {fputs("Начальная вершина вне графа\n",stderr); exit(1);}
     graph_lists(&g); return g;
 }
-double now_ms() {
+double now_ms(void) {
     return 1000.0 * clock() / CLOCKS_PER_SEC;
 }
 #endif
