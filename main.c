@@ -112,7 +112,7 @@ static void print_order(const int queue[], int count)
     putchar('\n');
 }
 
-static int run_graph(int n, int probability, int start, int benchmark)
+static int run_graph(int n, int probability, int benchmark)
 {
     Graph graph;
     if (!generate_graph(&graph, n, probability)) {
@@ -121,15 +121,35 @@ static int run_graph(int n, int probability, int start, int benchmark)
         return 0;
     }
 
+    if (!benchmark)
+        print_graph(&graph);
+
+    int start = 0;
+    while (start < n && graph.lists[start] == NULL)
+        ++start;
+
+    if (start == n) {
+        puts("В графе нет рёбер. Выбрать начальную вершину с соседями невозможно.");
+        free_graph(&graph);
+        return 1;
+    }
+
+    if (!benchmark) {
+        int default_start = start + 1;
+        for (;;) {
+            start = read_value("Начальная вершина", 1, n, default_start) - 1;
+            if (graph.lists[start] != NULL)
+                break;
+            puts("У этой вершины нет соседей. Выберите другую.");
+        }
+    }
+
     const char *names[] = {"BFS матрица", "BFS списки",
                            "DFS матрица", "DFS списки"};
     int distance[4][MAX_VERTICES];
     int queue[MAX_VERTICES];
     double time_ms[4];
     int repeats = benchmark ? 10 : 1;
-
-    if (!benchmark)
-        print_graph(&graph);
 
     for (int algorithm = 0; algorithm < 4; ++algorithm) {
         int count = 0;
@@ -198,16 +218,15 @@ int main(void)
     if (mode == 1) {
         int n = read_value("Число вершин", 1, MAX_VERTICES, 6);
         int probability = read_value("Вероятность ребра, %", 0, 100, 40);
-        int start = read_value("Начальная вершина", 1, n, 1);
-        return run_graph(n, probability, start - 1, 0)
+        return run_graph(n, probability, 0)
                ? EXIT_SUCCESS : EXIT_FAILURE;
     }
 
-    int sizes[] = {50, 100, 200, 400};
+    int sizes[] = {50, 100, 200, 400, 1000};
     puts("Среднее время CPU, мс (10 запусков, вероятность ребра 10%)");
     puts("   n     BFS матрица    BFS списки   DFS матрица    DFS списки");
     for (size_t i = 0; i < sizeof sizes / sizeof sizes[0]; ++i) {
-        if (!run_graph(sizes[i], 10, 0, 1))
+        if (!run_graph(sizes[i], 10, 1))
             return EXIT_FAILURE;
     }
     puts("Для каждого размера все четыре вектора совпали.");
